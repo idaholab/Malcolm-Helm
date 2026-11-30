@@ -106,6 +106,19 @@ spec:
         - name: zeek-live-intel-preseed-volume
           configMap:
             name: zeek-intel-preseed
+            items:
+              - key: .gitignore
+                path: .gitignore
+              - key: __load__.zeek
+                path: __load__.zeek
+              - key: MISP.gitignore
+                path: MISP/.gitignore
+              - key: STIX.gitignore
+                path: STIX/.gitignore
+              - key: Mandiant.gitignore
+                path: Mandiant/.gitignore
+              - key: Google.gitignore
+                path: Google/.gitignore
         - name: zeek-intel-volume
           persistentVolumeClaim:
             claimName: config-claim
@@ -267,6 +280,19 @@ spec:
         - name: zeek-live-intel-preseed-volume
           configMap:
             name: zeek-intel-preseed
+            items:
+              - key: .gitignore
+                path: .gitignore
+              - key: __load__.zeek
+                path: __load__.zeek
+              - key: MISP.gitignore
+                path: MISP/.gitignore
+              - key: STIX.gitignore
+                path: STIX/.gitignore
+              - key: Mandiant.gitignore
+                path: Mandiant/.gitignore
+              - key: Google.gitignore
+                path: Google/.gitignore
         - name: zeek-intel-volume
           emptyDir:
             sizeLimit: 4Gi

@@ -524,19 +524,21 @@ data:
     !.gitignore
 
   __load__.zeek: ""
-  MISP_MALDIR_.gitignore: |+
+  # ConfigMap keys can't contain '/'; these are placed in subdirectories by the
+  #   "items" list on each volume that mounts this ConfigMap
+  MISP.gitignore: |+
     *
     !.gitignore
 
-  STIX_MALDIR_.gitignore: |+
+  STIX.gitignore: |+
     *
     !.gitignore
 
-  Mandiant_MALDIR_.gitignore: |+
+  Mandiant.gitignore: |+
     *
     !.gitignore
 
-  Google_MALDIR_.gitignore: |+
+  Google.gitignore: |+
     *
     !.gitignore
 
