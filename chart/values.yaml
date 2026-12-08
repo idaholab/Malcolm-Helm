@@ -166,7 +166,7 @@ auth:
   # ROLE_READ_WRITE_ACCESS - Read/write access across all components, excluding some admin functions
   role_read_write_access: "read_write_access"  
   # Specific access roles
-  # ROLE_ARKIME_ADMIN - Maps to the built-in arkimeAdmin role
+  # ROLE_ARKIME_ADMIN - Maps to the built-in arkimeAdmin and dbAdmin roles
   role_arkime_admin: "arkime_admin"
   # ROLE_ARKIME_READ_ACCESS - Maps to a user-defined role with read-only Viewer access
   role_arkime_read_access: "arkime_read_access"
@@ -533,8 +533,20 @@ netbox:
   #   Leave at false for normal operation.
   netbox_devicetype_import_force: "false"
 
+  # Whether the NetBox container downloads requirements for custom plugins (dependencies and
+  #   build backends not already installed or provided as wheels with the plugins) from a
+  #   package index on startup. Requires network access; pip environment variables such as
+  #   PIP_INDEX_URL apply (see `extra_env`/`extra_envFrom`). If downloading fails, startup
+  #   continues with what is available locally. Downloaded packages are not persisted, so
+  #   they are downloaded again whenever the NetBox pod is recreated.
+  netbox_plugins_fetch_requirements: "false"
+
   # URL of the remote NetBox instance (only used if `mode` is `remote`)
   url: ""
+
+  # Whether or not to verify the TLS certificate presented by the NetBox API
+  #   (only used if `mode` is `remote` with an https:// `url`)
+  netbox_ssl_certificate_verification: "false"
 
   # API token for the remote NetBox instance (only used if `mode` is `remote`)
   netbox_remote_token: ""
@@ -568,9 +580,31 @@ postgres:
   # If not provided, a random password is assigned.
   password: ""
 
+  # Port of the PostgreSQL service
+  port: 5432
+
   # Database names for applications
   netbox_db_name: "netbox"
   keycloak_db_name: "keycloak"
+
+  # Login roles for the application databases. To use an externally managed server, set
+  #   `enabled: false`, point `host` and `port` at it, and have its administrator create
+  #   these databases and roles first (see "Using an external PostgreSQL server" in the
+  #   Malcolm documentation).
+  netbox_user: "netbox"
+  keycloak_user: "keycloak"
+  # Passwords for the application roles. If blank, the value of `password` (or the
+  #   generated password) is used for both.
+  netbox_password: ""
+  keycloak_password: ""
+
+  # libpq TLS settings used by NetBox, readiness checks and backup/restore. Use
+  #   `verify-full` and a trusted root certificate for an external server. The certificate
+  #   can be added to the CA trust ConfigMap (`ca_trust_configmap_name`), whose contents are
+  #   copied to /var/local/ca-trust in the containers, e.g.
+  #   /var/local/ca-trust/postgres-ca.crt. See keycloak.kc_db_url_properties for Keycloak.
+  sslmode: "prefer"
+  sslrootcert: ""
 
   # Set to `true` if using a custom database for NetBox
   is_custom: false
@@ -827,7 +861,11 @@ zeek_live:
   zeek_disable_intel_live: "false"
 
   # Set to true to enable Zeek's ZAM script optimizer (-O ZAM)
-  # https://docs.zeek.org/en/master/advanced/scripting/optimization.html
+  #   https://docs.zeek.org/en/master/advanced/scripting/optimization.html
+  # WARNING: ZAM compiles all loaded scripts every time Zeek starts, which can make
+  #   startup take much longer. Live capture starts once and runs for a long time, so it
+  #   can make up that cost. Offline processing starts Zeek for every PCAP and pays it
+  #   each time. If you enable ZAM, enable it for live capture only.
   zam: "false"
 
   hostpath:
@@ -878,7 +916,11 @@ zeek_offline:
   zeek_intel_refresh_cron_expression: "0 */12 * * *"
 
   # Set to true to enable Zeek's ZAM script optimizer (-O ZAM)
-  # https://docs.zeek.org/en/master/advanced/scripting/optimization.html
+  #   https://docs.zeek.org/en/master/advanced/scripting/optimization.html
+  # WARNING: ZAM compiles all loaded scripts every time Zeek starts, which can make
+  #   startup take much longer. Live capture starts once and runs for a long time, so it
+  #   can make up that cost. Offline processing starts Zeek for every PCAP and pays it
+  #   each time. If you enable ZAM, enable it for live capture only.
   zam: "false"
 
   # Number of Zeek processes analyzing uploaded PCAPs concurrently
@@ -996,13 +1038,20 @@ zeek_env:
   # `-1min` means intel items will never expire
   zeek_intel_item_expiration: "-1min"
 
-  # Whether or not to require SSL certificate verification when querying an intelligence feed
+  # Whether or not to require SSL certificate verification when querying a remote threat
+  #   intelligence feed (MISP, TAXII, Google Threat Intelligence, or URLs listed in input files).
+  #   When false, feed credentials and retrieved indicators are not protected against interception,
+  #   and a warning is written to the zeek container logs at startup.
   zeek_intel_feed_ssl_certificate_verification: "false"
   # Number of threads to use for querying feeds for generating Zeek Intelligence Framework files
   zeek_intel_refresh_threads: "2"
 
   # Adjust how often the JA4SSH hash is calculated
   zeek_ja4ssh_packet_count: "200"
+
+  # How long before the same NFS server + version may be logged again in the NFS version
+  #   inventory, e.g., 30m, 24h, 7d (a bare number is seconds)
+  zeek_nfs_version_dedup_interval: "24h"
   # Default amount of time a file can be inactive before the file analysis
   #   gives up and discards any internal state related to the file.
   zeek_file_analyzer_timeout_sec: "5"
@@ -1045,6 +1094,8 @@ zeek_env:
   zeek_disable_ics_genisys: "true"
   zeek_disable_ics_ge_srtp: ""
   zeek_disable_ics_hart_ip: ""
+  zeek_disable_ics_iccp: ""
+  zeek_disable_ics_mpls: ""
   zeek_disable_ics_omron_fins: ""
   zeek_disable_ics_opcua_binary: ""
   zeek_disable_ics_modbus: ""
@@ -1052,6 +1103,7 @@ zeek_env:
   zeek_disable_ics_profinet_io_cm: ""
   zeek_disable_ics_roc_plus: ""
   zeek_disable_ics_s7comm: ""
+  zeek_disable_ics_slmp: ""
   zeek_disable_ics_iec104: ""
   zeek_disable_ics_synchrophasor: ""
 
@@ -1083,6 +1135,8 @@ zeek_env:
     # Genisys is TCP-only
     genisys: ""
     hart_ip: ""
+    # ICCP is TCP-only
+    iccp: ""
     # Modbus is TCP-only
     modbus: ""
     omron_fins: ""
@@ -1093,6 +1147,10 @@ zeek_env:
     roc_plus: ""
     # S7comm is TCP-only
     s7comm: ""
+    # SLMP supports TCP and UDP. It is detected by content and has no default ports; ports
+    #   listed here are always assigned to the analyzer, which is needed for capturing
+    #   unidirectional SLMP traffic.
+    slmp: ""
     synchrophasor: ""
 
   development:
@@ -1455,6 +1513,11 @@ keycloak:
   kc_proxy_headers: "xforwarded"
   kc_bootstrap_admin_username: "vagrant"
   kc_bootstrap_admin_password: "vagrant"
+  # Optional properties appended to Keycloak's PostgreSQL JDBC URL, e.g., TLS for an
+  #   external PostgreSQL server (see `postgres` below). Keycloak uses JDBC, not libpq, so
+  #   keep these consistent with postgres.sslmode and postgres.sslrootcert:
+  #   "?sslmode=verify-full&sslrootcert=/var/local/ca-trust/postgres-ca.crt"
+  kc_db_url_properties: ""
 
 # These NGINX settings apply to Malcolm's internal proxy, *not* the ingress defined above
 nginx:

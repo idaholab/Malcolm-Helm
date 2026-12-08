@@ -16,7 +16,7 @@ data:
   #   below). If ZEEK_LIVE_CAPTURE is true, this should be false: otherwise
   #   Zeek will see duplicate traffic.
   ZEEK_ROTATED_PCAP: "false"
-  ZEEK_ZAM: "{{ .Values.zeek_offline.zam }}"
+  ZEEK_ZAM_ENABLED: "{{ .Values.zeek_offline.zam }}"
   # Set ZEEK_DISABLE_STATS to blank to generate stats.log and capture_loss.log
   ZEEK_DISABLE_STATS: "true"
   ZEEK_INTEL_REFRESH_CRON_EXPRESSION: "{{ .Values.zeek_offline.zeek_intel_refresh_cron_expression }}"
@@ -108,6 +108,19 @@ spec:
         - name: zeek-offline-intel-preseed-volume
           configMap:
             name: zeek-intel-preseed
+            items:
+              - key: .gitignore
+                path: .gitignore
+              - key: __load__.zeek
+                path: __load__.zeek
+              - key: MISP.gitignore
+                path: MISP/.gitignore
+              - key: STIX.gitignore
+                path: STIX/.gitignore
+              - key: Mandiant.gitignore
+                path: Mandiant/.gitignore
+              - key: Google.gitignore
+                path: Google/.gitignore
         - name: zeek-intel-volume
           persistentVolumeClaim:
             claimName: config-claim

@@ -34,6 +34,9 @@ Vagrant.configure("2") do |config|
   config.vm.define vm_name
   config.vm.box = vm_box
 
+  config.vm.synced_folder ".", "/vagrant", type: "rsync", disabled: false,
+    rsync__exclude: [".git/"]
+
   # NIC 1: Static IP with port forwarding
   if script_choice == 'use_istio'
     config.vm.network "forwarded_port", guest: 443, host: 8443, guest_ip: "10.0.2.100"
@@ -90,7 +93,7 @@ Vagrant.configure("2") do |config|
     set -euo pipefail
 
     apt-get update -y
-    apt-get install -y build-essential git iptables linux-headers-$(uname -m | sed 's/^x86_64$/amd64/') qemu-guest-agent apache2-utils openssl jq
+    apt-get install -y build-essential git iptables linux-headers-$(uname -m | sed 's/^x86_64$/amd64/') qemu-guest-agent apache2-utils openssl jq rsync
 
     ALL_DISKS=($(lsblk --nodeps --noheadings --output NAME --paths))
     for DISK in "${ALL_DISKS[@]}"; do
@@ -127,7 +130,7 @@ Vagrant.configure("2") do |config|
     systemctl enable set-promisc.service
 
     # Setup RKE2
-    curl -fsSL https://get.rke2.io | INSTALL_RKE2_VERSION=v1.37.2-rc1+rke2r1 sh -
+    curl -fsSL https://get.rke2.io | INSTALL_RKE2_VERSION=v1.37.3+rke2r1 sh -
     mkdir -p /etc/rancher/rke2
     echo "cni: calico" > /etc/rancher/rke2/config.yaml
     echo "disable: rke2-ingress-nginx" >> /etc/rancher/rke2/config.yaml
@@ -151,7 +154,8 @@ spec:
   targetNamespace: kube-system
   valuesContent: |-
     service:
-      type: NodePort
+      spec:
+        type: NodePort
     ports:
       web:
         nodePort: 30080
@@ -210,7 +214,7 @@ EOF
 
     LINUX_CPU=$(uname -m | sed 's/x86_64/amd64/' | sed 's/aarch64/arm64/')
 
-    YQ_VERSION="4.54.1"
+    YQ_VERSION="4.54.3"
     YQ_URL="https://github.com/mikefarah/yq/releases/download/v${YQ_VERSION}/yq_linux_${LINUX_CPU}"
     curl -fsSL -o /usr/local/bin/yq "${YQ_URL}"
     chmod 755 /usr/local/bin/yq
@@ -226,7 +230,7 @@ EOF
     chown root:root /usr/local/bin/stern
     rm -rf /tmp/stern*
 
-    K9S_VERSION=0.51.0
+    K9S_VERSION=0.60.0
     K9S_URL="https://github.com/derailed/K9S/releases/download/v${K9S_VERSION}/k9s_Linux_${LINUX_CPU}.tar.gz"
     cd /tmp
     mkdir -p ./K9S

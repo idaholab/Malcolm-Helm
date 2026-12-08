@@ -18,6 +18,7 @@ For more information on Malcolm and its features, see:
 * [Production Cluster Requirements](#ProductionReqs)
 * [Label requirements](#Labels)
 * [External Elasticsearch notes](#ElasticNodes)
+* [Using an external PostgreSQL server](#ExternalPostgres)
 * [Storage Provisioner Options](#StorageProvisioner)
     - [Configure an NFS server](#NFSServer)
     - [Install the nfs-client on all Kubernetes nodes](#NFSClient)
@@ -191,6 +192,45 @@ The [Vagrant demonstration](#VagrantDemo) above handles and applies all these la
 Elasticsearch requires TLS termination in order for it to support Single Sign On (SSO) functionality. The values file was updated to give the user of this Helm chart the ability to copy the certificate file from a different namespace into Malcolm namespace for usage.
 
 Furthermore, the Kibana interface (specified via `dashboards_url`) is still expected to remain unencrypted when using Istio service mesh.
+
+## <a name="ExternalPostgres"></a>Using an external PostgreSQL server
+
+By default the chart runs PostgreSQL inside the cluster for NetBox and Keycloak. To use an externally managed server instead, set `postgres.enabled` to `false` and point the chart at that server. Have the server's administrator create the databases and login roles first, as described in Malcolm's [Using an external PostgreSQL server](https://idaholab.github.io/Malcolm/docs/external-postgresql.html) documentation. The server must be compatible with the `pg_dump` in the NetBox image, which Malcolm uses for NetBox backups.
+
+If the connection should be verified with TLS (recommended), publish the CA that signed the server's certificate in a ConfigMap in the Malcolm namespace. The chart's default `ca_trust_configmap_name` (`var-local-catrust`) is an empty placeholder, so create your own and point the chart at it. Its contents are copied to `/var/local/ca-trust` in the containers and added to their trust stores.
+
+```bash
+kubectl create configmap malcolm-ca-trust -n malcolm \
+  --from-file=postgres-ca.crt=/path/to/postgres-ca.crt
+```
+
+Then set these values (shown with example names):
+
+```yaml
+ca_trust_configmap_name: malcolm-ca-trust
+
+postgres:
+  enabled: false
+  host: "postgres.example.org"
+  port: 5432
+  netbox_db_name: "malcolm_netbox"
+  keycloak_db_name: "malcolm_keycloak"
+  netbox_user: "malcolm_netbox"
+  keycloak_user: "malcolm_keycloak"
+  netbox_password: "<password for malcolm_netbox>"
+  keycloak_password: "<password for malcolm_keycloak>"
+  sslmode: "verify-full"
+  sslrootcert: "/var/local/ca-trust/postgres-ca.crt"
+
+keycloak:
+  kc_db_url_properties: "?sslmode=verify-full&sslrootcert=/var/local/ca-trust/postgres-ca.crt"
+```
+
+The `postgres.sslmode` and `postgres.sslrootcert` values are libpq settings used by NetBox, readiness checks and backup/restore. Keycloak connects with JDBC and doesn't read them, so when `auth.mode` is `keycloak` give it the matching settings in `keycloak.kc_db_url_properties`. With `verify-full`, the server certificate's subject alternative names must match `postgres.host`; if you connect by IP address, the certificate needs an IP entry. The default `sslmode` is `prefer`, which encrypts when the server offers TLS but doesn't verify the server's identity.
+
+If `netbox_password` or `keycloak_password` is blank, that role uses `postgres.password` (or the password the chart generates). The chart's secret-initialization Job writes these values into the `postgres-env` Secret and keeps that Secret across upgrades and reinstalls, refreshing the host, port, user and TLS fields from your values each time. The passwords are passed to that Job in its spec, so restrict access to your values files and to Jobs in the Malcolm namespace accordingly.
+
+Switching an existing deployment from the in-cluster server to an external one, or between external servers, doesn't copy any data. Move the NetBox and Keycloak databases yourself (for example with `pg_dump` and `pg_restore`) before changing these values.
 
 ## <a name="StorageProvisioner"></a>Storage Provisioner Options
 

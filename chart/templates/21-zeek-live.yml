@@ -9,7 +9,7 @@ data:
   ZEEK_LOG_PATH: "/zeek/live"
   ZEEK_PCAP_PROCESSOR: "false"
   ZEEK_CLUSTER_BACKEND: "ZeroMQ"
-  ZEEK_ZAM: "{{ .Values.zeek_live.zam }}"
+  ZEEK_ZAM_ENABLED: "{{ .Values.zeek_live.zam }}"
   ZEEK_DISABLE_STATS: "{{ .Values.zeek_live.zeek_disable_stats }}"
   ZEEK_DISABLE_INTEL_LIVE: "{{ .Values.zeek_live.zeek_disable_intel_live }}"
   {{- if .Values.is_production }}
@@ -106,6 +106,19 @@ spec:
         - name: zeek-live-intel-preseed-volume
           configMap:
             name: zeek-intel-preseed
+            items:
+              - key: .gitignore
+                path: .gitignore
+              - key: __load__.zeek
+                path: __load__.zeek
+              - key: MISP.gitignore
+                path: MISP/.gitignore
+              - key: STIX.gitignore
+                path: STIX/.gitignore
+              - key: Mandiant.gitignore
+                path: Mandiant/.gitignore
+              - key: Google.gitignore
+                path: Google/.gitignore
         - name: zeek-intel-volume
           persistentVolumeClaim:
             claimName: config-claim
@@ -267,6 +280,19 @@ spec:
         - name: zeek-live-intel-preseed-volume
           configMap:
             name: zeek-intel-preseed
+            items:
+              - key: .gitignore
+                path: .gitignore
+              - key: __load__.zeek
+                path: __load__.zeek
+              - key: MISP.gitignore
+                path: MISP/.gitignore
+              - key: STIX.gitignore
+                path: STIX/.gitignore
+              - key: Mandiant.gitignore
+                path: Mandiant/.gitignore
+              - key: Google.gitignore
+                path: Google/.gitignore
         - name: zeek-intel-volume
           emptyDir:
             sizeLimit: 4Gi
