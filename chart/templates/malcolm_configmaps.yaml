@@ -109,6 +109,7 @@ data:
   NETBOX_CACHE_SIZE: "{{ .Values.netbox.netbox_cache_size }}"
   NETBOX_CACHE_TTL: "{{ .Values.netbox.netbox_cache_ttl }}"
   NETBOX_AUTO_POPULATE_SUBNETS: "{{ .Values.netbox.netbox_auto_populate_subnets | join "," }}"
+  NETBOX_SSL_CERTIFICATE_VERIFICATION: "{{ .Values.netbox.netbox_ssl_certificate_verification }}"
 kind: ConfigMap
 metadata:
   name: netbox-common-env
@@ -178,6 +179,8 @@ data:
   NETBOX_DEVICETYPE_IMPORT_VENDORS: "{{ .Values.netbox.netbox_devicetype_import_vendors | join "," }}"
   # Set to true for one startup to retry a previous import or repopulate removed types.
   NETBOX_DEVICETYPE_IMPORT_FORCE: "{{ .Values.netbox.netbox_devicetype_import_force }}"
+  # Whether NetBox downloads missing requirements for custom plugins from a package index on startup
+  NETBOX_PLUGINS_FETCH_REQUIREMENTS: "{{ .Values.netbox.netbox_plugins_fetch_requirements }}"
   OPENSSL_FORCE_FIPS_MODE: "0"
 kind: ConfigMap
 metadata:
@@ -405,6 +408,7 @@ data:
   {{- end }}
   ZEEK_FILE_ANALYZER_TIMEOUT_SEC: "{{ .Values.zeek_env.zeek_file_analyzer_timeout_sec }}"
   ZEEK_JA4SSH_PACKET_COUNT: "{{ .Values.zeek_env.zeek_ja4ssh_packet_count }}"
+  ZEEK_NFS_VERSION_DEDUP_INTERVAL: "{{ .Values.zeek_env.zeek_nfs_version_dedup_interval }}"
   ZEEK_LONG_CONN_REPEAT_LAST_DURATION: "{{ .Values.zeek_env.zeek_long_conn_repeat_last_duration }}"
   ZEEK_LONG_CONN_DO_NOTICE: "{{ .Values.zeek_env.zeek_long_conn_do_notice }}"
   ZEEK_LONG_CONN_DURATIONS: "{{ .Values.zeek_env.zeek_long_conn_durations }}"
@@ -421,6 +425,8 @@ data:
   ZEEK_DISABLE_ICS_GE_SRTP: "{{ .Values.zeek_env.zeek_disable_ics_ge_srtp }}"
   ZEEK_DISABLE_ICS_IEC104: "{{ .Values.zeek_env.zeek_disable_ics_iec104 }}"
   ZEEK_DISABLE_ICS_HART_IP: "{{ .Values.zeek_env.zeek_disable_ics_hart_ip }}"
+  ZEEK_DISABLE_ICS_ICCP: "{{ .Values.zeek_env.zeek_disable_ics_iccp }}"
+  ZEEK_DISABLE_ICS_MPLS: "{{ .Values.zeek_env.zeek_disable_ics_mpls }}"
   ZEEK_DISABLE_ICS_OMRON_FINS: "{{ .Values.zeek_env.zeek_disable_ics_omron_fins }}"
   ZEEK_DISABLE_ICS_OPCUA_BINARY: "{{ .Values.zeek_env.zeek_disable_ics_opcua_binary }}"
   ZEEK_DISABLE_ICS_MODBUS: "{{ .Values.zeek_env.zeek_disable_ics_modbus }}"
@@ -428,6 +434,7 @@ data:
   ZEEK_DISABLE_ICS_PROFINET_IO_CM: "{{ .Values.zeek_env.zeek_disable_ics_profinet_io_cm }}"
   ZEEK_DISABLE_ICS_ROC_PLUS: "{{ .Values.zeek_env.zeek_disable_ics_roc_plus }}"
   ZEEK_DISABLE_ICS_S7COMM: "{{ .Values.zeek_env.zeek_disable_ics_s7comm }}"
+  ZEEK_DISABLE_ICS_SLMP: "{{ .Values.zeek_env.zeek_disable_ics_slmp }}"
   ZEEK_DISABLE_ICS_SYNCHROPHASOR: "{{ .Values.zeek_env.zeek_disable_ics_synchrophasor }}"
   ZEEK_C1222_AUTHENTICATION_VALUE: "{{ .Values.zeek_env.zeek_c1222_authentication_value }}"
   ZEEK_C1222_IDENTIFICATION_SERVICE: "{{ .Values.zeek_env.zeek_c1222_identification_service }}"
@@ -462,12 +469,14 @@ data:
   ZEEK_PORTS_GE_SRTP: "{{ .Values.zeek_env.zeek_ports.ge_srtp }}"
   ZEEK_PORTS_GENISYS: "{{ .Values.zeek_env.zeek_ports.genisys }}"
   ZEEK_PORTS_HART_IP: "{{ .Values.zeek_env.zeek_ports.hart_ip }}"
+  ZEEK_PORTS_ICCP: "{{ .Values.zeek_env.zeek_ports.iccp }}"
   ZEEK_PORTS_MODBUS: "{{ .Values.zeek_env.zeek_ports.modbus }}"
   ZEEK_PORTS_OMRON_FINS: "{{ .Values.zeek_env.zeek_ports.omron_fins }}"
   ZEEK_PORTS_OPCUA_BINARY: "{{ .Values.zeek_env.zeek_ports.opcua_binary }}"
   ZEEK_PORTS_PROFINET_IO_CM: "{{ .Values.zeek_env.zeek_ports.profinet_io_cm }}"
   ZEEK_PORTS_ROC_PLUS: "{{ .Values.zeek_env.zeek_ports.roc_plus }}"
   ZEEK_PORTS_S7COMM: "{{ .Values.zeek_env.zeek_ports.s7comm }}"
+  ZEEK_PORTS_SLMP: "{{ .Values.zeek_env.zeek_ports.slmp }}"
   ZEEK_PORTS_SYNCHROPHASOR: "{{ .Values.zeek_env.zeek_ports.synchrophasor }}"
   ZEEK_INTEL_FEED_SINCE: "{{ .Values.zeek_env.zeek_intel_feed_since }}"
   ZEEK_INTEL_FEED_SSL_CERTIFICATE_VERIFICATION: "{{ .Values.zeek_env.zeek_intel_feed_ssl_certificate_verification }}"
