@@ -176,6 +176,7 @@ data:
     "ecs_process",
     "ecs_related",
     "ecs_server",
+    "ecs_service",
     "ecs_source",
     "ecs_threat",
     "ecs_url",
@@ -210,6 +211,12 @@ data:
 }
 {{- end }}
 
+{{/*
+Keep composed_of and mapping.total_fields.limit aligned with
+cisagov/Malcolm dashboards/templates/malcolm_template.json for this
+appVersion. 26.12.0 Zeek OT fields exceed 6000, so Elasticsearch
+rejects the composed malcolm_template and Logstash never binds 9600.
+*/}}
 {{- define "malcolm.ecstemplate" }}
 {
     "index_patterns" : ["{{ .index_patterns }}"],
@@ -230,15 +237,18 @@ data:
         "ecs_related",
         "ecs_rule",
         "ecs_server",
+        "ecs_service",
         "ecs_source",
         "ecs_threat",
         "ecs_url",
         "ecs_vulnerability",
         "ecs_user_agent",
         "custom_arkime",
+        "custom_otkb",
         "custom_suricata",
         "custom_zeek",
         "custom_zeek_ot",
+        "custom_filescan",
         "custom_malcolm_common"
     ],
     "template" :{
@@ -249,7 +259,7 @@ data:
             "index": {
                 "lifecycle.name": "{{ .ilm_policy }}",
                 "lifecycle.rollover_alias": "{{ .rollover_alias }}",
-                "mapping.total_fields.limit": "6000",
+                "mapping.total_fields.limit": "7500",
                 "mapping.nested_fields.limit": "250",
                 "max_docvalue_fields_search": "200",
                 "number_of_shards": "{{ .number_of_shards }}",
